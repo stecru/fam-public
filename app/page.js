@@ -35,6 +35,11 @@ function lastSeenLabel(iso) {
   return `last on ${Math.floor(hrs / 24)}d ago`;
 }
 const isOnline = (iso) => iso && Date.now() - new Date(iso).getTime() < 120000;
+function colourEmoji(c){
+  const map={blue:"🔵",red:"🔴",green:"🟢",yellow:"🟡",orange:"🟠",purple:"🟣",pink:"🩷",black:"⚫",white:"⚪",brown:"🟤",grey:"⚪",gray:"⚪",gold:"🟡",silver:"⚪",teal:"🔵",turquoise:"🔵",navy:"🔵",maroon:"🔴",lime:"🟢",violet:"🟣",magenta:"🩷",cyan:"🔵",beige:"🟤",tan:"🟤",cream:"⚪",olive:"🟢",coral:"🟠",salmon:"🩷",lavender:"🟣",indigo:"🟣",aqua:"🔵",mint:"🟢",peach:"🟠",rose:"🩷",burgundy:"🔴",khaki:"🟤",bronze:"🟤",copper:"🟠",charcoal:"⚫",ivory:"⚪"};
+  const key=String(c||"").trim().toLowerCase();
+  return map[key] || Object.entries(map).find(([k])=>key.includes(k))?.[1] || "🎨";
+}
 function birthdayLabel(b){ if(!b) return null; return new Date(b+"T12:00:00").toLocaleDateString([], {month:"long", day:"numeric"}); }
 function Avatar({member,size=44}){
   if(member?.avatar_url) return <img src={member.avatar_url} alt={member.name} style={{width:size,height:size,borderRadius:"50%",objectFit:"cover",flex:"0 0 auto"}} />;
@@ -606,7 +611,7 @@ export default function Page() {
             {data.members.map((m) => (
               <div className="member" key={m.id}>
                 <span style={{display:"flex",alignItems:"center",gap:10}}><Avatar member={m} size={40} /><span><span className={`presence ${isOnline(m.last_seen_at) ? "on" : ""}`} />{m.name}{m.id === meId ? " (you)" : ""}
-                {(m.birthday || m.fav_colour) && <div className="muted small">{[m.birthday ? `🎂 ${birthdayLabel(m.birthday)}` : null, m.fav_colour ? `🎨 ${m.fav_colour}` : null].filter(Boolean).join(" · ")}</div>}
+                {(m.birthday || m.fav_colour) && <div className="muted small">{[m.birthday ? `🎂 ${birthdayLabel(m.birthday)}` : null, m.fav_colour ? `${colourEmoji(m.fav_colour)} ${m.fav_colour}` : null].filter(Boolean).join(" · ")}</div>}
                 </span></span>
                 <span className="muted small">{lastSeenLabel(m.last_seen_at)}</span>
               </div>
@@ -664,7 +669,7 @@ export default function Page() {
             {data.members.map((m) => (
               <div className="member" key={m.id}>
                 <span style={{display:"flex",alignItems:"center",gap:12}}><Avatar member={m} size={52} /><span><strong>{m.name}{m.id === meId ? " (you)" : ""}</strong>
-                <div className="muted small">{[m.birthday ? `🎂 ${birthdayLabel(m.birthday)}` : null, m.fav_colour ? `🎨 ${m.fav_colour}` : null].filter(Boolean).join(" · ") || "No details yet"}</div>
+                <div className="muted small">{[m.birthday ? `🎂 ${birthdayLabel(m.birthday)}` : null, m.fav_colour ? `${colourEmoji(m.fav_colour)} ${m.fav_colour}` : null].filter(Boolean).join(" · ") || "No details yet"}</div>
                 </span></span>
               </div>
             ))}

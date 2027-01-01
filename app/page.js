@@ -537,7 +537,7 @@ export default function Page() {
 
       {(tab === "home" || tab === "calendar") && (
         <>
-          {tab === "home" && <div className="card"><h3>Calendar</h3><p className="muted">Upcoming events</p></div>}
+          {tab === "home" && <div className="card" style={{marginBottom:0,borderBottomLeftRadius:0,borderBottomRightRadius:0,borderBottom:0,paddingBottom:0}}><h3>Calendar</h3><p className="muted">Upcoming events</p></div>}
           {tab === "calendar" && <form className="card" onSubmit={addEvent}>
             <h3>Calendar</h3>
             <label>What</label><input name="title" placeholder="e.g. Sunday dinner" required />
@@ -549,7 +549,7 @@ export default function Page() {
             const mine = data.rsvps.find((r) => r.event_id === ev.id && r.member_id === meId)?.status;
             const going = data.rsvps.filter((r) => r.event_id === ev.id && r.status === "going").map((r) => memberName(r.member_id));
             return (
-              <div className="card" key={ev.id}>
+              <div className="card" key={ev.id} style={tab === "home" ? {borderTopLeftRadius:0,borderTopRightRadius:0,borderTop:0} : undefined}>
                 <h3>{ev.title}</h3>
                 <p className="muted">{new Date(ev.starts_at).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}{ev.location ? ` · ${ev.location}` : ""}</p>
                 <p className="muted small">Going: {going.join(", ") || "no one yet"}</p>

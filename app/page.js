@@ -498,8 +498,11 @@ export default function Page() {
           <div className="grid">
             {visiblePhotos.map((p) =>
               p.one_time && p.member_id !== meId ? (
-                <button key={p.id} className="onetime" onClick={() => viewOneTime(p)}>
-                  <strong>One-time photo</strong><span className="small">from {memberName(p.member_id)} · tap to view once</span>
+                <button key={p.id} className="onetime" onClick={() => viewOneTime(p)} style={{position:"relative",overflow:"hidden",padding:0}}>
+                  <img src={p.url} alt="" style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover",filter:"blur(24px) brightness(0.7)",transform:"scale(1.2)"}} />
+                  <span style={{position:"relative",display:"flex",flexDirection:"column",gap:6,alignItems:"center"}}>
+                    <strong>One-time photo</strong><span className="small">from {memberName(p.member_id)} · tap to view once</span>
+                  </span>
                 </button>
               ) : (
                 <div key={p.id}>

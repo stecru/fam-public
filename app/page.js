@@ -64,7 +64,7 @@ function TabIcon({id}) {
 
 const emptyData = (fam) => ({
   fam, members: [], messages: [], reads: [], photos: [], photoViews: [],
-  events: [], rsvps: [], checkins: [],
+  events: [], rsvps: [], checkins: [], albums: [],
 });
 
 export default function Page() {
@@ -74,6 +74,7 @@ export default function Page() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [viewedPhoto, setViewedPhoto] = useState(null);
+  const [albumFilter, setAlbumFilter] = useState("all");
   const localRef = useRef({ fams: {}, session: null });
 
   const saveLocal = () => localStorage.setItem(LS_KEY, JSON.stringify(localRef.current));
@@ -85,7 +86,7 @@ export default function Page() {
 
   /* ---------- loading ---------- */
   const loadSupabaseFam = useCallback(async (famId) => {
-    const [fam, members, messages, reads, photos, photoViews, events, rsvps, checkins] =
+    const [fam, members, messages, reads, photos, photoViews, events, rsvps, checkins, albums] =
       await Promise.all([
         supabase.from("fams").select("*").eq("id", famId).single(),
         supabase.from("members").select("*").eq("fam_id", famId).order("created_at"),
@@ -96,12 +97,13 @@ export default function Page() {
         supabase.from("events").select("*").eq("fam_id", famId).order("starts_at"),
         supabase.from("rsvps").select("*").eq("fam_id", famId),
         supabase.from("checkins").select("*").eq("fam_id", famId).order("created_at", { ascending: false }),
+        supabase.from("albums").select("*").eq("fam_id", famId).order("created_at"),
       ]);
     if (fam.error) throw fam.error;
     setData({
       fam: fam.data, members: members.data || [], messages: messages.data || [],
       reads: reads.data || [], photos: photos.data || [], photoViews: photoViews.data || [],
-      events: events.data || [], rsvps: rsvps.data || [], checkins: checkins.data || [],
+      events: events.data || [], rsvps: rsvps.data || [], checkins: checkins.data || [], albums: albums.data || [],
     });
   }, []);
 
@@ -262,10 +264,25 @@ export default function Page() {
       img.onerror = reject;
       img.src = URL.createObjectURL(file);
     });
-    const photo = { id: uid(), fam_id: data.fam.id, member_id: meId, url, one_time: oneTime, created_at: nowIso() };
+    const photo = { id: uid(), fam_id: data.fam.id, member_id: meId, url, one_time: oneTime, album_id: String(fd.get("albumId") || "") || null, created_at: nowIso() };
     e.target.reset();
     if (isSupabaseConfigured) { await supabase.from("photos").insert(photo); await refresh(); }
     else mutateLocal((d) => d.photos.unshift(photo));
+  }
+
+  async function createAlbum(e) {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const name = String(fd.get("albumName") || "").trim();
+    if (!name) return;
+    const album = { id: uid(), fam_id: data.fam.id, member_id: meId, name, created_at: nowIso() };
+    e.target.reset();
+    if (isSupabaseConfigured) {
+      const { error: err } = await supabase.from("albums").insert(album);
+      if (err) { setError(err.message); return; }
+      await refresh();
+    } else mutateLocal((d) => { d.albums = d.albums || []; d.albums.push(album); });
+    setAlbumFilter(album.id);
   }
 
   async function viewOneTime(photo) {
@@ -364,7 +381,7 @@ export default function Page() {
   const inviteText = `Join our Fam "${data.fam.name}" — your people, in one place. Open ${typeof window !== "undefined" ? window.location.origin : ""} and enter code ${data.fam.invite_code}`;
   const seenBy = (msgId) =>
     data.reads.filter((r) => r.message_id === msgId && r.member_id !== meId).map((r) => memberName(r.member_id));
-  const visiblePhotos = data.photos.filter(
+  const visiblePhotos = data.photos.filter((p) => albumFilter === "all" || (albumFilter === "none" ? !p.album_id : p.album_id === albumFilter)).filter(
     (p) => !p.one_time || p.member_id === meId ||
       !data.photoViews.some((v) => v.photo_id === p.id && v.member_id === meId)
   );
@@ -403,8 +420,26 @@ export default function Page() {
 
       {(tab === "home" || tab === "photos") && (
         <>
+          <form className="card" onSubmit={createAlbum}>
+            <h3>Shared Fam albums</h3>
+            <div className="row">
+              <input name="albumName" placeholder="e.g. Christmas 2026" required />
+              <button className="btn small" style={{ flex: "0 0 auto" }}>Create album</button>
+            </div>
+            <label>Viewing</label>
+            <select value={albumFilter} onChange={(e) => setAlbumFilter(e.target.value)}>
+              <option value="all">All photos</option>
+              <option value="none">No album</option>
+              {(data.albums || []).map((a) => <option key={a.id} value={a.id}>{a.name} ({data.photos.filter((x) => x.album_id === a.id).length})</option>)}
+            </select>
+          </form>
           <form className="card" onSubmit={addPhoto}>
             <h3>Photos</h3>
+            <label>Album</label>
+            <select name="albumId" defaultValue={albumFilter !== "all" && albumFilter !== "none" ? albumFilter : ""} key={albumFilter}>
+              <option value="">No album</option>
+              {(data.albums || []).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
             <input type="file" name="photo" accept="image/*" required />
             <label className="row" style={{ justifyContent: "flex-start" }}>
               <input type="checkbox" name="oneTime" style={{ width: "auto", flex: "0 0 auto" }} />
@@ -429,7 +464,7 @@ export default function Page() {
                 <div key={p.id}>
                   <img src={p.url} alt={`Photo from ${memberName(p.member_id)}`} />
                   <div className="muted small" style={{ marginTop: 4 }}>
-                    {memberName(p.member_id)}{p.one_time ? ` · one-time · viewed by ${data.photoViews.filter((v) => v.photo_id === p.id).map((v) => memberName(v.member_id)).join(", ") || "no one yet"}` : ""}
+                    {memberName(p.member_id)}{p.album_id ? ` · ${(data.albums || []).find((a) => a.id === p.album_id)?.name || "Album"}` : ""}{p.one_time ? ` · one-time · viewed by ${data.photoViews.filter((v) => v.photo_id === p.id).map((v) => memberName(v.member_id)).join(", ") || "no one yet"}` : ""}
                   </div>
                 </div>
               )

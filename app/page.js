@@ -420,7 +420,8 @@ export default function Page() {
 
       {(tab === "home" || tab === "photos") && (
         <>
-          <form className="card" onSubmit={createAlbum}>
+          {tab === "home" && <div className="card"><h3>Photos</h3></div>}
+          {tab === "photos" && <form className="card" onSubmit={createAlbum}>
             <h3>Shared Fam albums</h3>
             <div className="row">
               <input name="albumName" placeholder="e.g. Christmas 2026" required />
@@ -432,8 +433,8 @@ export default function Page() {
               <option value="none">No album</option>
               {(data.albums || []).map((a) => <option key={a.id} value={a.id}>{a.name} ({data.photos.filter((x) => x.album_id === a.id).length})</option>)}
             </select>
-          </form>
-          <form className="card" onSubmit={addPhoto}>
+          </form>}
+          {tab === "photos" && <form className="card" onSubmit={addPhoto}>
             <h3>Photos</h3>
             <label>Album</label>
             <select name="albumId" defaultValue={albumFilter !== "all" && albumFilter !== "none" ? albumFilter : ""} key={albumFilter}>
@@ -446,7 +447,7 @@ export default function Page() {
               <span>One-time photo — vanishes after each person views it</span>
             </label>
             <button className="btn">Share photo</button>
-          </form>
+          </form>}
           {viewedPhoto && (
             <div className="card">
               <img src={viewedPhoto.url} alt="One-time photo" style={{ width: "100%", borderRadius: 14 }} />
@@ -476,14 +477,15 @@ export default function Page() {
 
       {(tab === "home" || tab === "calendar") && (
         <>
-          <form className="card" onSubmit={addEvent}>
+          {tab === "home" && <div className="card"><h3>Calendar</h3><p className="muted">Upcoming events</p></div>}
+          {tab === "calendar" && <form className="card" onSubmit={addEvent}>
             <h3>Calendar</h3>
             <label>What</label><input name="title" placeholder="e.g. Sunday dinner" required />
             <label>When</label><input type="datetime-local" name="startsAt" required />
             <label>Where (optional)</label><input name="location" placeholder="Location" />
             <button className="btn">Add event</button>
-          </form>
-          {data.events.map((ev) => {
+          </form>}
+          {(tab === "home" ? data.events.filter((ev) => new Date(ev.starts_at) >= new Date(new Date().setHours(0,0,0,0))) : data.events).map((ev) => {
             const mine = data.rsvps.find((r) => r.event_id === ev.id && r.member_id === meId)?.status;
             const going = data.rsvps.filter((r) => r.event_id === ev.id && r.status === "going").map((r) => memberName(r.member_id));
             return (
@@ -501,13 +503,13 @@ export default function Page() {
               </div>
             );
           })}
-          {data.events.length === 0 && <p className="muted">No events yet.</p>}
+          {(tab === "home" ? data.events.filter((ev) => new Date(ev.starts_at) >= new Date(new Date().setHours(0,0,0,0))) : data.events).length === 0 && <p className="muted">{tab === "home" ? "No upcoming events." : "No events yet."}</p>}
         </>
       )}
 
       {(tab === "home" || tab === "checkin") && (
         <>
-          <form className="card" onSubmit={submitCheckin} key={myCheckin?.id || "new"}>
+          {(tab === "checkin" || !myCheckin) && <form className="card" onSubmit={submitCheckin} key={myCheckin?.id || "new"}>
             <h3>Weekly check-in</h3>
             <label>On a scale of 1–10, how was your week?</label>
             <input type="range" name="rating" min="1" max="10" defaultValue={myCheckin?.rating || 7}
@@ -517,8 +519,8 @@ export default function Page() {
             <textarea name="struggle" defaultValue={myCheckin?.struggle || ""} placeholder="Be real — this is your Fam." />
             <label>What was your win of the week?</label>
             <textarea name="win" defaultValue={myCheckin?.win || ""} placeholder="Big or small, it counts." />
-            <button className="btn">{myCheckin ? "Update check-in" : "Share check-in"}</button>
-          </form>
+            <button className="btn">{myCheckin ? "Update check-in" : "Add your weekly check-in"}</button>
+          </form>}
           <div className="card">
             <h3>How everyone is doing {avg ? `· Fam average ${avg}/10` : ""}</h3>
             {thisWeek.map((c) => (

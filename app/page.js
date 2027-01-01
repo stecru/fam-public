@@ -534,7 +534,15 @@ export default function Page() {
           )}
           <div className="grid">
             {visiblePhotos.map((p) =>
-              p.one_time && p.member_id !== meId ? (
+              p.one_time && p.member_id === meId ? (
+                <div key={p.id} className="onetime" style={{position:"relative",overflow:"hidden",padding:0}}>
+                  <img src={p.url} alt="" style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover",filter:"blur(24px) brightness(0.7)",transform:"scale(1.2)"}} />
+                  <span style={{position:"relative",display:"flex",flexDirection:"column",gap:6,alignItems:"center",textAlign:"center",padding:12}}>
+                    <strong>One-time photo sent</strong>
+                    <span className="small">Opened by {data.photoViews.filter((v) => v.photo_id === p.id).map((v) => memberName(v.member_id)).join(", ") || "no one yet"}</span>
+                  </span>
+                </div>
+              ) : p.one_time && p.member_id !== meId ? (
                 <button key={p.id} className="onetime" onClick={() => viewOneTime(p)} style={{position:"relative",overflow:"hidden",padding:0}}>
                   <img src={p.url} alt="" style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover",filter:"blur(24px) brightness(0.7)",transform:"scale(1.2)"}} />
                   <span style={{position:"relative",display:"flex",flexDirection:"column",gap:6,alignItems:"center"}}>

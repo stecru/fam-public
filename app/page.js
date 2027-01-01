@@ -81,6 +81,8 @@ export default function Page() {
   const [busy, setBusy] = useState(false);
   const [viewedPhoto, setViewedPhoto] = useState(null);
   const [albumFilter, setAlbumFilter] = useState("all");
+  const [avatarEdit, setAvatarEdit] = useState(null); // {src, scale, x, y}
+  const dragRef = useRef(null);
   const localRef = useRef({ fams: {}, session: null });
 
   const saveLocal = () => localStorage.setItem(LS_KEY, JSON.stringify(localRef.current));
@@ -347,7 +349,21 @@ export default function Page() {
     const fd = new FormData(e.target);
     const file = fd.get("avatar");
     let avatar_url = me.avatar_url || null;
-    if (file && file.size) {
+    if (avatarEdit) {
+      avatar_url = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = 400; canvas.height = 400;
+          const ctx = canvas.getContext("2d");
+          const base = Math.max(400 / img.width, 400 / img.height) * avatarEdit.scale;
+          const w = img.width * base, h = img.height * base;
+          ctx.drawImage(img, (400 - w) / 2 + avatarEdit.x * 2, (400 - h) / 2 + avatarEdit.y * 2, w, h);
+          resolve(canvas.toDataURL("image/jpeg", 0.82));
+        };
+        img.onerror = reject; img.src = avatarEdit.src;
+      });
+    } else if (file && file.size) {
       avatar_url = await new Promise((resolve, reject) => {
         const img = new Image();
         img.onload = () => {
@@ -373,6 +389,7 @@ export default function Page() {
         if (err) throw err;
         await refresh();
       } else mutateLocal((d) => Object.assign(d.members.find((m) => m.id === meId), updates));
+      setAvatarEdit(null);
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
 
@@ -612,7 +629,27 @@ export default function Page() {
             <h3>My profile</h3>
             <div style={{display:"flex",alignItems:"center",gap:14}}><Avatar member={me} size={72} /><div><strong>{me.name}</strong><div className="muted small">Your Fam sees this</div></div></div>
             <label>Profile pic</label>
-            <input type="file" name="avatar" accept="image/*" />
+            <input type="file" name="avatar" accept="image/*" onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) setAvatarEdit({ src: URL.createObjectURL(f), scale: 1, x: 0, y: 0 });
+            }} />
+            {avatarEdit && (
+              <div style={{marginTop:14,textAlign:"center"}}>
+                <div
+                  style={{width:200,height:200,borderRadius:"50%",overflow:"hidden",margin:"0 auto",touchAction:"none",cursor:"grab",border:"2px solid var(--blue)",position:"relative",background:"#000"}}
+                  onPointerDown={(e) => { dragRef.current = { px: e.clientX, py: e.clientY, x: avatarEdit.x, y: avatarEdit.y }; e.target.setPointerCapture?.(e.pointerId); }}
+                  onPointerMove={(e) => { if (!dragRef.current) return; setAvatarEdit((a) => ({ ...a, x: dragRef.current.x + (e.clientX - dragRef.current.px), y: dragRef.current.y + (e.clientY - dragRef.current.py) })); }}
+                  onPointerUp={() => { dragRef.current = null; }}
+                >
+                  <img src={avatarEdit.src} alt="Crop preview" draggable={false}
+                    style={{position:"absolute",left:"50%",top:"50%",width:"100%",height:"100%",objectFit:"cover",transform:`translate(calc(-50% + ${avatarEdit.x}px), calc(-50% + ${avatarEdit.y}px)) scale(${avatarEdit.scale})`,pointerEvents:"none"}} />
+                </div>
+                <p className="muted small">Drag to align in the circle</p>
+                <label>Zoom</label>
+                <input type="range" min="1" max="3" step="0.01" value={avatarEdit.scale}
+                  onChange={(e) => setAvatarEdit((a) => ({ ...a, scale: Number(e.target.value) }))} />
+              </div>
+            )}
             <label>Name</label>
             <input name="name" defaultValue={me.name} required />
             <label>Birthday</label>

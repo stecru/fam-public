@@ -632,15 +632,6 @@ export default function Page() {
               </div>
             ))}
           </div>
-        <div className="card">
-            <h3>Expand the Fam</h3>
-            <div className="code">{data.fam.invite_code}</div>
-            <p className="muted">Anyone with this code can join — iPhone or Android, no other app needed.</p>
-            <div className="row">
-              <a className="btn small" style={{ textAlign: "center", textDecoration: "none" }} href={`sms:?&body=${encodeURIComponent(inviteText)}`}>Text invite</a>
-              <button className="btn small secondary" onClick={() => navigator.clipboard?.writeText(inviteText)}>Copy invite</button>
-            </div>
-          </div>
                   </>
       )}
 
@@ -654,6 +645,15 @@ export default function Page() {
               <button className="btn" disabled={busy}>{busy ? "Saving…" : "Change Fam name"}</button>
             </form>
           )}
+        <div className="card">
+            <h3>Expand the Fam</h3>
+            <div className="code">{data.fam.invite_code}</div>
+            <p className="muted">Anyone with this code can join — iPhone or Android, no other app needed.</p>
+            <div className="row">
+              <a className="btn small" style={{ textAlign: "center", textDecoration: "none" }} href={`sms:?&body=${encodeURIComponent(inviteText)}`}>Text invite</a>
+              <button className="btn small secondary" onClick={() => navigator.clipboard?.writeText(inviteText)}>Copy invite</button>
+            </div>
+          </div>
           <form className="card" onSubmit={saveProfile} key={me.id + (me.avatar_url ? "1" : "0")}>
             <h3>My profile</h3>
             <div style={{display:"flex",alignItems:"center",gap:14}}><Avatar member={me} size={72} /><div><strong>{me.name}</strong><div className="muted small">Your Fam sees this</div></div></div>

@@ -35,6 +35,14 @@ create table if not exists public.message_reads (
   unique (message_id, member_id)
 );
 
+create table if not exists public.albums (
+  id uuid primary key default gen_random_uuid(),
+  fam_id uuid not null references public.fams(id) on delete cascade,
+  member_id uuid not null references public.members(id) on delete cascade,
+  name text not null,
+  created_at timestamptz not null default now()
+);
+
 -- MVP: photo url holds a compressed data URL. For scale, move uploads to a
 -- Supabase Storage bucket named "fam-photos" and store the public URL here.
 create table if not exists public.photos (
@@ -43,6 +51,7 @@ create table if not exists public.photos (
   member_id uuid not null references public.members(id) on delete cascade,
   url text not null,
   one_time boolean not null default false,
+  album_id uuid references public.albums(id) on delete set null,
   created_at timestamptz not null default now()
 );
 
@@ -116,3 +125,9 @@ begin
     execute format('create policy "fam mvp all" on public.%I for all using (true) with check (true)', t);
   end loop;
 end $$;
+
+alter table public.albums enable row level security;
+drop policy if exists "fam mvp all" on public.albums;
+create policy "fam mvp all" on public.albums for all using (true) with check (true);
+grant select, insert, update, delete on public.albums to anon, authenticated;
+alter table public.photos add column if not exists album_id uuid references public.albums(id) on delete set null;

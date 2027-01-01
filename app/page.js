@@ -633,7 +633,7 @@ export default function Page() {
             ))}
           </div>
         <div className="card">
-            <h3>Invite your people</h3>
+            <h3>Expand the Fam</h3>
             <div className="code">{data.fam.invite_code}</div>
             <p className="muted">Anyone with this code can join — iPhone or Android, no other app needed.</p>
             <div className="row">

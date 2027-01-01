@@ -35,6 +35,11 @@ function lastSeenLabel(iso) {
   return `last on ${Math.floor(hrs / 24)}d ago`;
 }
 const isOnline = (iso) => iso && Date.now() - new Date(iso).getTime() < 120000;
+function birthdayLabel(b){ if(!b) return null; return new Date(b+"T12:00:00").toLocaleDateString([], {month:"long", day:"numeric"}); }
+function Avatar({member,size=44}){
+  if(member?.avatar_url) return <img src={member.avatar_url} alt={member.name} style={{width:size,height:size,borderRadius:"50%",objectFit:"cover",flex:"0 0 auto"}} />;
+  return <span style={{width:size,height:size,borderRadius:"50%",background:"#1b5fb8",color:"#fff",display:"inline-flex",alignItems:"center",justifyContent:"center",fontWeight:800,flex:"0 0 auto"}}>{(member?.name||"?").slice(0,1).toUpperCase()}</span>;
+}
 
 function FamilyGraphic({ size = 44 }) {
   return (
@@ -57,6 +62,7 @@ function TabIcon({id}) {
     chat: <path d="M4 5h16v11H9l-5 4z" />,
     photos: <><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M3 17l5-4 4 3 3-2 6 4"/></>,
     calendar: <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></>,
+    profile: <><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></>,
     checkin: <><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></>,
   };
   return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[id]}</svg>;
@@ -336,6 +342,40 @@ export default function Page() {
     setTab("checkin");
   }
 
+  async function saveProfile(e) {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const file = fd.get("avatar");
+    let avatar_url = me.avatar_url || null;
+    if (file && file.size) {
+      avatar_url = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const size = Math.min(img.width, img.height);
+          const canvas = document.createElement("canvas");
+          canvas.width = 400; canvas.height = 400;
+          canvas.getContext("2d").drawImage(img, (img.width-size)/2, (img.height-size)/2, size, size, 0, 0, 400, 400);
+          resolve(canvas.toDataURL("image/jpeg", 0.82));
+        };
+        img.onerror = reject; img.src = URL.createObjectURL(file);
+      });
+    }
+    const updates = {
+      name: String(fd.get("name") || me.name).trim() || me.name,
+      avatar_url,
+      birthday: String(fd.get("birthday") || "") || null,
+      fav_colour: String(fd.get("favColour") || "").trim() || null,
+    };
+    setBusy(true); setError("");
+    try {
+      if (isSupabaseConfigured) {
+        const { error: err } = await supabase.from("members").update(updates).eq("id", meId);
+        if (err) throw err;
+        await refresh();
+      } else mutateLocal((d) => Object.assign(d.members.find((m) => m.id === meId), updates));
+    } catch (err) { setError(err.message); } finally { setBusy(false); }
+  }
+
   const thisWeek = useMemo(
     () => (data ? data.checkins.filter((c) => c.week === weekKey()) : []),
     [data]
@@ -544,7 +584,9 @@ export default function Page() {
             <h3>The Fam</h3>
             {data.members.map((m) => (
               <div className="member" key={m.id}>
-                <span><span className={`presence ${isOnline(m.last_seen_at) ? "on" : ""}`} />{m.name}{m.id === meId ? " (you)" : ""}</span>
+                <span style={{display:"flex",alignItems:"center",gap:10}}><Avatar member={m} size={40} /><span><span className={`presence ${isOnline(m.last_seen_at) ? "on" : ""}`} />{m.name}{m.id === meId ? " (you)" : ""}
+                {(m.birthday || m.fav_colour) && <div className="muted small">{[m.birthday ? `🎂 ${birthdayLabel(m.birthday)}` : null, m.fav_colour ? `🎨 ${m.fav_colour}` : null].filter(Boolean).join(" · ")}</div>}
+                </span></span>
                 <span className="muted small">{lastSeenLabel(m.last_seen_at)}</span>
               </div>
             ))}
@@ -561,8 +603,36 @@ export default function Page() {
                   </>
       )}
 
+      {tab === "profile" && (
+        <>
+          <form className="card" onSubmit={saveProfile} key={me.id + (me.avatar_url ? "1" : "0")}>
+            <h3>My profile</h3>
+            <div style={{display:"flex",alignItems:"center",gap:14}}><Avatar member={me} size={72} /><div><strong>{me.name}</strong><div className="muted small">Your Fam sees this</div></div></div>
+            <label>Profile pic</label>
+            <input type="file" name="avatar" accept="image/*" />
+            <label>Name</label>
+            <input name="name" defaultValue={me.name} required />
+            <label>Birthday</label>
+            <input type="date" name="birthday" defaultValue={me.birthday || ""} />
+            <label>Favourite colour</label>
+            <input name="favColour" defaultValue={me.fav_colour || ""} placeholder="e.g. Blue" />
+            <button className="btn" disabled={busy}>{busy ? "Saving…" : "Save profile"}</button>
+          </form>
+          <div className="card">
+            <h3>Fam profiles</h3>
+            {data.members.map((m) => (
+              <div className="member" key={m.id}>
+                <span style={{display:"flex",alignItems:"center",gap:12}}><Avatar member={m} size={52} /><span><strong>{m.name}{m.id === meId ? " (you)" : ""}</strong>
+                <div className="muted small">{[m.birthday ? `🎂 ${birthdayLabel(m.birthday)}` : null, m.fav_colour ? `🎨 ${m.fav_colour}` : null].filter(Boolean).join(" · ") || "No details yet"}</div>
+                </span></span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
       <nav className="tabs">
-        {[["home", "Home"], ["chat", "Chat"], ["photos", "Photos"], ["calendar", "Calendar"], ["checkin", "Check-in"]].map(([id, label]) => (
+        {[["home", "Home"], ["chat", "Chat"], ["photos", "Photos"], ["calendar", "Calendar"], ["checkin", "Check-in"], ["profile", "Profile"]].map(([id, label]) => (
           <button key={id} className={tab === id ? "active" : ""} onClick={() => setTab(id)}><TabIcon id={id} /><span>{label}</span></button>
         ))}
       </nav>

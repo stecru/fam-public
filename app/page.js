@@ -398,6 +398,21 @@ export default function Page() {
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
 
+  const isHost = data?.members?.[0]?.id === meId;
+  async function renameFam(e) {
+    e.preventDefault();
+    const name = String(new FormData(e.target).get("famName") || "").trim();
+    if (!name || !isHost) return;
+    setBusy(true); setError("");
+    try {
+      if (isSupabaseConfigured) {
+        const { error: err } = await supabase.from("fams").update({ name }).eq("id", data.fam.id);
+        if (err) throw err;
+        await refresh();
+      } else mutateLocal((d) => { d.fam.name = name; });
+    } catch (err) { setError(err.message); } finally { setBusy(false); }
+  }
+
   const thisWeek = useMemo(
     () => (data ? data.checkins.filter((c) => c.week === weekKey()) : []),
     [data]
@@ -631,6 +646,14 @@ export default function Page() {
 
       {tab === "profile" && (
         <>
+          {isHost && (
+            <form className="card" onSubmit={renameFam} key={data.fam.name}>
+              <h3>Fam name</h3>
+              <p className="muted small">You started this Fam, so you can rename it.</p>
+              <input name="famName" defaultValue={data.fam.name} required />
+              <button className="btn" disabled={busy}>{busy ? "Saving…" : "Change Fam name"}</button>
+            </form>
+          )}
           <form className="card" onSubmit={saveProfile} key={me.id + (me.avatar_url ? "1" : "0")}>
             <h3>My profile</h3>
             <div style={{display:"flex",alignItems:"center",gap:14}}><Avatar member={me} size={72} /><div><strong>{me.name}</strong><div className="muted small">Your Fam sees this</div></div></div>

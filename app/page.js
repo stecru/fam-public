@@ -50,6 +50,18 @@ function FamilyGraphic({ size = 44 }) {
   );
 }
 
+
+function TabIcon({id}) {
+  const paths = {
+    home: <path d="M4 11l8-7 8 7v9h-6v-6H10v6H4z" />,
+    chat: <path d="M4 5h16v11H9l-5 4z" />,
+    photos: <><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M3 17l5-4 4 3 3-2 6 4"/></>,
+    calendar: <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></>,
+    checkin: <><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></>,
+  };
+  return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[id]}</svg>;
+}
+
 const emptyData = (fam) => ({
   fam, members: [], messages: [], reads: [], photos: [], photoViews: [],
   events: [], rsvps: [], checkins: [],
@@ -514,7 +526,7 @@ export default function Page() {
 
       <nav className="tabs">
         {[["home", "Home"], ["chat", "Chat"], ["photos", "Photos"], ["calendar", "Calendar"], ["checkin", "Check-in"]].map(([id, label]) => (
-          <button key={id} className={tab === id ? "active" : ""} onClick={() => setTab(id)}>{label}</button>
+          <button key={id} className={tab === id ? "active" : ""} onClick={() => setTab(id)}><TabIcon id={id} /><span>{label}</span></button>
         ))}
       </nav>
     </main>

@@ -15,7 +15,7 @@ textarea{min-height:70px;resize:vertical}
 .header{display:flex;justify-content:space-between;align-items:center;padding:14px 0}
 .header .name{font-size:24px;font-weight:800;display:flex;gap:10px;align-items:center}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:rgba(8,9,12,.96);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:10px 4px calc(10px + env(safe-area-inset-bottom));z-index:10}
-.tabs button{background:none;border:0;color:var(--muted);font-size:12px;font-weight:600;padding:6px 8px}
+.tabs button{background:none;border:0;color:var(--muted);font-size:12px;font-weight:600;padding:6px 8px;display:flex;flex-direction:column;align-items:center;gap:3px}
 .tabs button.active{color:var(--blue)}
 .msg{max-width:82%;padding:10px 14px;border-radius:18px;margin:6px 0;background:var(--surface2);line-height:1.4;overflow-wrap:anywhere}
 .msg.mine{margin-left:auto;background:var(--blue-dark)}.msg .who{font-size:12px;color:var(--muted);margin-bottom:2px}

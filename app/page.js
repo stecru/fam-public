@@ -365,38 +365,10 @@ export default function Page() {
       </header>
       {error && <div className="error">{error}</div>}
 
-      {tab === "home" && (
+      {(tab === "home" || tab === "chat") && (
         <>
           <div className="card">
-            <h3>This week in your Fam</h3>
-            {avg ? <><div className="score">{avg}/10</div><p className="muted">Fam average · {thisWeek.length} of {data.members.length} checked in</p></>
-              : <p className="muted">No check-ins yet this week. Be the first.</p>}
-            <button className="btn" onClick={() => setTab("checkin")}>{myCheckin ? "Update my check-in" : "Do my weekly check-in"}</button>
-          </div>
-          <div className="card">
-            <h3>Invite your people</h3>
-            <div className="code">{data.fam.invite_code}</div>
-            <p className="muted">Anyone with this code can join — iPhone or Android, no other app needed.</p>
-            <div className="row">
-              <a className="btn small" style={{ textAlign: "center", textDecoration: "none" }} href={`sms:?&body=${encodeURIComponent(inviteText)}`}>Text invite</a>
-              <button className="btn small secondary" onClick={() => navigator.clipboard?.writeText(inviteText)}>Copy invite</button>
-            </div>
-          </div>
-          <div className="card">
-            <h3>The Fam</h3>
-            {data.members.map((m) => (
-              <div className="member" key={m.id}>
-                <span><span className={`presence ${isOnline(m.last_seen_at) ? "on" : ""}`} />{m.name}{m.id === meId ? " (you)" : ""}</span>
-                <span className="muted small">{lastSeenLabel(m.last_seen_at)}</span>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-
-      {tab === "chat" && (
-        <>
-          <div className="card">
+            <h3>Chat</h3>
             {data.messages.length === 0 && <p className="muted">No messages yet. Say hello to your Fam.</p>}
             {data.messages.map((m) => (
               <div key={m.id}>
@@ -417,10 +389,10 @@ export default function Page() {
         </>
       )}
 
-      {tab === "photos" && (
+      {(tab === "home" || tab === "photos") && (
         <>
           <form className="card" onSubmit={addPhoto}>
-            <h3>Add a photo</h3>
+            <h3>Photos</h3>
             <input type="file" name="photo" accept="image/*" required />
             <label className="row" style={{ justifyContent: "flex-start" }}>
               <input type="checkbox" name="oneTime" style={{ width: "auto", flex: "0 0 auto" }} />
@@ -455,10 +427,10 @@ export default function Page() {
         </>
       )}
 
-      {tab === "calendar" && (
+      {(tab === "home" || tab === "calendar") && (
         <>
           <form className="card" onSubmit={addEvent}>
-            <h3>Add an event</h3>
+            <h3>Calendar</h3>
             <label>What</label><input name="title" placeholder="e.g. Sunday dinner" required />
             <label>When</label><input type="datetime-local" name="startsAt" required />
             <label>Where (optional)</label><input name="location" placeholder="Location" />
@@ -486,7 +458,7 @@ export default function Page() {
         </>
       )}
 
-      {tab === "checkin" && (
+      {(tab === "home" || tab === "checkin") && (
         <>
           <form className="card" onSubmit={submitCheckin} key={myCheckin?.id || "new"}>
             <h3>Weekly check-in</h3>
@@ -515,6 +487,29 @@ export default function Page() {
             <p className="muted small">Not checked in: {data.members.filter((m) => !thisWeek.some((c) => c.member_id === m.id)).map((m) => m.name).join(", ") || "everyone's in"}</p>
           </div>
         </>
+      )}
+
+      {tab === "home" && (
+        <>
+<div className="card">
+            <h3>The Fam</h3>
+            {data.members.map((m) => (
+              <div className="member" key={m.id}>
+                <span><span className={`presence ${isOnline(m.last_seen_at) ? "on" : ""}`} />{m.name}{m.id === meId ? " (you)" : ""}</span>
+                <span className="muted small">{lastSeenLabel(m.last_seen_at)}</span>
+              </div>
+            ))}
+          </div>
+        <div className="card">
+            <h3>Invite your people</h3>
+            <div className="code">{data.fam.invite_code}</div>
+            <p className="muted">Anyone with this code can join — iPhone or Android, no other app needed.</p>
+            <div className="row">
+              <a className="btn small" style={{ textAlign: "center", textDecoration: "none" }} href={`sms:?&body=${encodeURIComponent(inviteText)}`}>Text invite</a>
+              <button className="btn small secondary" onClick={() => navigator.clipboard?.writeText(inviteText)}>Copy invite</button>
+            </div>
+          </div>
+                  </>
       )}
 
       <nav className="tabs">

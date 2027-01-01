@@ -383,7 +383,7 @@ export default function Page() {
             </div>
           </div>
           <div className="card">
-            <h3>Who&apos;s plugged in</h3>
+            <h3>The Fam</h3>
             {data.members.map((m) => (
               <div className="member" key={m.id}>
                 <span><span className={`presence ${isOnline(m.last_seen_at) ? "on" : ""}`} />{m.name}{m.id === meId ? " (you)" : ""}</span>

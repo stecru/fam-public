@@ -14,6 +14,9 @@ create table if not exists public.members (
   id uuid primary key default gen_random_uuid(),
   fam_id uuid not null references public.fams(id) on delete cascade,
   name text not null,
+  avatar_url text,
+  birthday date,
+  fav_colour text,
   last_seen_at timestamptz,
   created_at timestamptz not null default now()
 );
@@ -131,3 +134,7 @@ drop policy if exists "fam mvp all" on public.albums;
 create policy "fam mvp all" on public.albums for all using (true) with check (true);
 grant select, insert, update, delete on public.albums to anon, authenticated;
 alter table public.photos add column if not exists album_id uuid references public.albums(id) on delete set null;
+
+alter table public.members add column if not exists avatar_url text;
+alter table public.members add column if not exists birthday date;
+alter table public.members add column if not exists fav_colour text;

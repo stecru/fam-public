@@ -104,3 +104,5 @@ lib/supabase.js    Supabase client (null in preview mode)
 supabase/schema.sql  database tables + policies — run once in Supabase
 .env.example       the two env vars to fill in
 ```
+
+Note: push only changed files — Vercel Hobby hit 100 deployments/day on 2026-12-31 from pushing all files each edit.
